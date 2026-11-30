@@ -83,6 +83,16 @@
     });
   }
 
+  // Error al hablar con la base: si de verdad no hay señal, abre con lo guardado; si hay señal,
+  // es un problema de la base (por ejemplo, falta correr el SQL) y se dice tal cual.
+  function failed(err, sb, userId) {
+    const sinRed = navigator.onLine === false || /fetch|network|load failed/i.test(String(err && err.message));
+    if (sinRed) return offline(sb, userId);
+    const c = readCache();
+    if (c && c.userId === userId) return start(c, sb);
+    blocked("No se pudo cargar la capacitación", `La base de datos respondió con un error. Avísale a tu gerente o al administrador. (${err && (err.message || err.code) || "error desconocido"})`, sb);
+  }
+
   // Sin señal: abre con el último acceso guardado en este teléfono.
   function offline(sb, userId) {
     const c = readCache();
@@ -105,7 +115,7 @@
 
     if (!C.clave) return blocked("Falta configurar la app", "config.js no tiene la clave del restaurante.", sb);
     const { data: acc, error } = await sb.rpc("entrar", { p_clave: C.clave });
-    if (error) return offline(sb, session.user.id);
+    if (error) return failed(error, sb, session.user.id);
     const a = acc && acc[0];
     if (!a) return blocked("Tu correo no tiene acceso", `${session.user.email} no está dado de alta en ${NOMBRE}. Pide a tu gerente que te agregue.`, sb);
     if (!a.vigente) return blocked("La licencia venció", "Avísale a tu gerente para que la renueve.", sb);
@@ -114,7 +124,7 @@
       sb.from("contenido").select("menu").eq("org_id", a.org_id).maybeSingle(),
       sb.from("organizaciones").select("limite_usuarios").eq("id", a.org_id).maybeSingle()
     ]);
-    if (cont.error) return offline(sb, session.user.id);
+    if (cont.error) return failed(cont.error, sb, session.user.id);
     if (!cont.data) return blocked("Todavía no hay capacitación", "Tu restaurante aún no tiene su contenido cargado.", sb);
     const acceso = { userId: session.user.id, email: session.user.email, orgId: a.org_id, org: a.organizacion, rol: a.rol,
                      limite: org.data ? org.data.limite_usuarios : null, menu: cont.data.menu };
