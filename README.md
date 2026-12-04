@@ -37,8 +37,16 @@ La primera vez que alguien abre la app, antes de las tarjetas, hace 10 preguntas
 - **Menos de 7 → "paso a paso":** empieza desde la etapa 1, con 8 nuevas por día y preguntas fáciles primero.
 - Se puede repetir desde Plan. El resultado se guarda como un examen más ("Diagnóstico"), así que el gerente lo ve en Equipo.
 
+## Funciones en prueba (boceto)
+- **News:** publicaciones y Reels vacíos. Los administradores ven los espacios para insertar; el personal ve los Reels a pantalla completa y al llegar al último vuelven a empezar.
+- **Ruedita ⚙ (Configuración):** tema oscuro o claro (se guarda en el teléfono; si no eligen nada, oscuro) y carga de imágenes de prueba.
+- **Foto del platillo desde la Guía (administradores):** tomar foto con la cámara o elegirla de la galería. Por ahora se guarda solo en ese teléfono; falta subirla a Supabase Storage.
+- **"Ver uso" en Equipo:** minutos por día, tarjetas dominadas (pastel), exámenes y diagnóstico. En la demo son datos de ejemplo; con datos reales falta guardar los minutos de cada día en la base.
+
+Respaldo de la versión anterior a estas funciones: rama `respaldo-antes-de-news`.
+
 ## Archivos
-- `data.js`: menú de ejemplo. `app.js`: tarjetas, examen, guía y plan. `auth.js`: Google y panel de equipo.
+- `data.js`: menú de ejemplo. `app.js`: tarjetas, examen, guía y plan. `auth.js`: Google y panel de equipo. `news.js`: News y Configuración.
 - `supabase/schema.sql` + `supabase/multi-restaurante.sql`: base de datos.
 - `prueba/`, `sin-marca/`, `sala-de-despecho/`: redirecciones de los links viejos.
 
