@@ -25,6 +25,18 @@ Todos los restaurantes comparten una sola base de Supabase. Cada app sabe cuál 
 5. En Supabase → Authentication → URL Configuration agrega el link nuevo como Redirect URL.
 6. Activa GitHub Pages (Settings → Pages → GitHub Actions) y sube a `main`.
 
+## Campos opcionales del menú
+- **Ficha visual** de cada platillo: `img` (foto), `desc` (descripción corta) y `proc` (lista de pasos de montaje). Si no están, la tarjeta se ve como antes.
+- **Documentos** del restaurante: `docs: [{ t: "Título", d: "Descripción", url: "https://…" }]`. Aparecen arriba de la Guía. Solo se aceptan ligas `https` o páginas de la propia app.
+- Las fotos de un cliente real no van en este repositorio público: se guardan aparte (pendiente: Supabase Storage).
+- `img/` y `ejemplos/` tienen ilustraciones y un documento de ejemplo solo para la demo.
+
+## Examen diagnóstico
+La primera vez que alguien abre la app, antes de las tarjetas, hace 10 preguntas de todas las etapas (o lo salta).
+- **7 o más aciertos → "con experiencia":** lo que acertó entra directo a repaso, ve 15 tarjetas nuevas por día y el examen prioriza las preguntas de "¿qué NO lleva?".
+- **Menos de 7 → "paso a paso":** empieza desde la etapa 1, con 8 nuevas por día y preguntas fáciles primero.
+- Se puede repetir desde Plan. El resultado se guarda como un examen más ("Diagnóstico"), así que el gerente lo ve en Equipo.
+
 ## Archivos
 - `data.js`: menú de ejemplo. `app.js`: tarjetas, examen, guía y plan. `auth.js`: Google y panel de equipo.
 - `supabase/schema.sql` + `supabase/multi-restaurante.sql`: base de datos.

@@ -41,7 +41,8 @@ window.startApp = (M, R) => {
   /* ── Progreso: este teléfono + la cuenta del restaurante si hay sesión ── */
   // Clave propia: todas las versiones viven en el mismo dominio y no deben mezclar su progreso.
   const KEY = "plantilla-demo-v2" + (R ? "-" + R.userId : "");
-  const fresh = () => ({ p: {}, log: {}, ex: [], newPer: 10, upd: 0, start: today() });
+  // lvl = resultado del diagnóstico: { n: "nuevo" | "exp", s: aciertos, of: preguntas, d: fecha } o null si no lo ha hecho.
+  const fresh = () => ({ p: {}, log: {}, ex: [], newPer: 10, upd: 0, start: today(), lvl: null });
   let S = fresh();
   try { const r = JSON.parse(localStorage.getItem(KEY) || "null"); if (r && r.p) S = Object.assign(fresh(), r); } catch (e) { /* sin almacenamiento */ }
   let pushTimer = 0;
@@ -107,6 +108,15 @@ window.startApp = (M, R) => {
     return { w, W, pending, perDay: Math.ceil(pending / daysLeft), behind: CARDS.some(c => before.includes(c.st) && !seen(c)) };
   }
 
+  /* ── Fichas visuales y documentos (campos opcionales del menú) ── */
+  // img = foto del platillo, desc = descripción corta, proc = pasos de montaje. docs = ligas a los documentos del restaurante.
+  // Solo se aceptan ligas https o rutas de la propia app, para que un dato mal escrito no pueda ejecutar código.
+  const safeUrl = u => (typeof u === "string" && (/^https:\/\/[^\s"<>]+$/i.test(u) || /^[\w][\w./-]*$/.test(u))) ? u : "";
+  const DOCS = (M.docs || []).filter(d => d && d.t && safeUrl(d.url));
+  const imgOf = it => (it && safeUrl(it.img)) || "";
+  const procHTML = it => Array.isArray(it.proc) && it.proc.length
+    ? `<div class="proc"><p class="proc-t">Cómo se monta</p><ol>${it.proc.map(x => `<li>${esc(x)}</li>`).join("")}</ol></div>` : "";
+
   /* ── Respuestas ── */
   const list = a => `<ul class="ing">${a.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
   function extras(it) {
@@ -123,7 +133,7 @@ window.startApp = (M, R) => {
   function answerHTML(c) {
     const it = c.it;
     switch (c.kind) {
-      case "dish": return list(it.ing) + extras(it);
+      case "dish": return (it.desc ? `<p class="tk-desc">${esc(it.desc)}</p>` : "") + list(it.ing) + procHTML(it) + extras(it);
       case "comp": return `<p class="big">${esc(it.comp.join(" + "))}</p>` + (it.note ? `<p class="note">${esc(it.note)}</p>` : "");
       case "list": return list(it.ing);
       case "wine": return `<dl class="kv"><dt>Origen</dt><dd>${esc(it.origin)}</dd><dt>Uva</dt><dd>${esc(it.grape)}</dd><dt>Sabores</dt><dd>${esc(it.notes)}</dd>${it.copa ? "<dt>Servicio</dt><dd>También por copa</dd>" : ""}</dl>`;
@@ -143,6 +153,17 @@ window.startApp = (M, R) => {
     const total = CARDS.length, nSeen = CARDS.filter(seen).length, nMast = CARDS.filter(mastered).length;
     const pending = due.length + nw.length;
     const more = newList(5).length > nw.length;
+    if (!S.lvl && !CARDS.some(seen)) { // primera vez: antes de las tarjetas, ver de dónde parte
+      el.innerHTML = `
+        <section class="panel today">
+          <p class="eyebrow">Antes de empezar</p>
+          <h2 class="h-display">¿De dónde partes?</h2>
+          <p class="lead">${DIAG_N} preguntas rápidas de todo el menú. Si ya trabajaste en un restaurante, te saltas lo que ya sabes y el examen se pone más exigente. Si eres nuevo, vas paso a paso.</p>
+          <button class="btn primary big" id="diaggo">Hacer el diagnóstico · 3 minutos</button>
+          <button class="link" id="diagskip">Saltar: empiezo desde cero</button>
+        </section>`;
+      return;
+    }
     el.innerHTML = `
       <section class="panel today">
         <p class="eyebrow">${esc(pc.W.t)} · ${fmt(pc.W.from)} – ${fmt(pc.W.to)}</p>
@@ -208,6 +229,7 @@ window.startApp = (M, R) => {
       <article class="ticket">
         <header class="tk-head"><span>E${c.st} · ${esc(c.cat)}</span><span>${s.i + 1} / ${s.q.length}</span></header>
         <p class="tk-tag tag-${tag === "Nueva" ? "new" : tag === "Repaso" ? "ok" : "learn"}">${tag}</p>
+        ${imgOf(c.it) ? `<img class="tk-img" src="${esc(imgOf(c.it))}" alt="Foto de ${esc(c.it.name)}" loading="lazy" decoding="async">` : ""}
         <h2 class="tk-title">${esc(c.title)}</h2>
         ${c.q ? `<p class="tk-q">${esc(c.q)}</p>` : ""}
         <div class="tk-cut" aria-hidden="true"></div>
@@ -313,9 +335,17 @@ window.startApp = (M, R) => {
     if (Math.random() < 0.5) return { card: "code" + code.c, q: `En la comanda, ¿qué significa ${code.c}?`, opts: shuffle(M.codes.map(x => x.m)), ans: code.m, why };
     return { card: "code" + code.c, q: `¿Qué código marcas para «${code.m.toLowerCase()}»?`, opts: shuffle(M.codes.map(x => x.c)), ans: code.c, why };
   }
-  function makeQ(c) {
+  // El nivel cambia qué tipo de pregunta sale primero: "¿cuál sí lleva?" es la más fácil y "¿cuál NO lleva?" la más exigente.
+  // mix = true (diagnóstico) ignora el nivel y las mezcla.
+  function makeQ(c, mix = false) {
     switch (c.kind) {
-      case "dish": for (const f of shuffle([() => qWhich(c.it), () => qHas(c.it, false), () => qHas(c.it, true)])) { const q = f(); if (q) return q; } return null;
+      case "dish": {
+        const easy = () => qHas(c.it, false), which = () => qWhich(c.it), hard = () => qHas(c.it, true);
+        const lvl = !mix && S.lvl ? S.lvl.n : "";
+        const order = lvl === "exp" ? [hard, which, easy] : lvl === "nuevo" ? [easy, which, hard] : shuffle([which, easy, hard]);
+        for (const f of order) { const q = f(); if (q) return q; }
+        return null;
+      }
       case "comp": return qComp(c.it);
       case "wine": return qWine(c.it);
       case "list": return qList(c.it);
@@ -372,8 +402,67 @@ window.startApp = (M, R) => {
     renderQuestion();
   }
 
+  /* ── Examen diagnóstico: de dónde parte cada persona ── */
+  // 10 preguntas repartidas entre todas las etapas. Con 7 o más aciertos la persona entra como "con experiencia":
+  // lo que acertó ya no le sale como nuevo, ve más tarjetas por día y el examen le pone las preguntas difíciles.
+  const LEVEL = {
+    nuevo: { t: "Vas paso a paso", d: "Empiezas desde la etapa 1, con 8 tarjetas nuevas por día y preguntas que van de menos a más." },
+    exp: { t: "Ya traes experiencia", d: "Lo que acertaste ya no te sale como nuevo, ves 15 tarjetas nuevas por día y el examen te pone las preguntas más exigentes." }
+  };
+  const DIAG_N = 10, DIAG_PASS = 7;
+  function diagPool() { // una carta de cada etapa por vuelta, para que el diagnóstico cubra todo el menú
+    const byStage = M.stages.map(s => shuffle(stageCards(s.n))), out = [];
+    for (let k = 0; out.length < CARDS.length; k++) {
+      const row = byStage.map(a => a[k]).filter(Boolean);
+      if (!row.length) break;
+      out.push(...shuffle(row));
+    }
+    return out;
+  }
+  function startDiag() {
+    const qs = [], used = new Set();
+    for (const c of diagPool()) {
+      const base = c.id.replace("~c", "");
+      if (used.has(base)) continue;
+      const q = makeQ(c, true);
+      if (q) { qs.push(q); used.add(base); }
+      if (qs.length === DIAG_N) break;
+    }
+    if (!qs.length) return;
+    exam = { qs, i: 0, score: 0, picked: null, misses: [], hits: [], diag: true, title: "Diagnóstico" };
+    go("examen");
+  }
+  function skipDiag() {
+    S.lvl = { n: "nuevo", s: null, of: 0, d: today() };
+    S.newPer = 8;
+    save();
+    renderHoy();
+  }
+  function finishDiag(x) {
+    const n = x.score >= Math.ceil(x.qs.length * DIAG_PASS / DIAG_N) ? "exp" : "nuevo", t = today();
+    S.lvl = { n, s: x.score, of: x.qs.length, d: t };
+    S.newPer = n === "exp" ? 15 : 8;
+    // Con experiencia, lo que acertó entra directo a repaso (en 2 días) en lugar de salir como tarjeta nueva.
+    if (n === "exp") x.hits.forEach(id => { if (!S.p[id]) S.p[id] = { b: 2, r: 1, l: 0, due: addDays(t, INT[2]), last: t }; });
+    S.ex.push({ d: t, s: x.score, n: x.qs.length, t: x.title });
+    S.ex = S.ex.slice(-30);
+    save();
+    if (R) R.saveExam(x.score, x.qs.length, x.title);
+    exam = null;
+    $("#v-examen").innerHTML = `
+      <section class="panel">
+        <p class="eyebrow">Diagnóstico · ${x.score} de ${x.qs.length}</p>
+        <h2 class="h-display">${esc(LEVEL[n].t)}</h2>
+        <p class="lead">${esc(LEVEL[n].d)}</p>
+        ${x.misses.length ? `<h3>Para que lo vayas viendo</h3><ul class="misses">${x.misses.map(m => `<li><p class="mq">${esc(m.q)}${m.sub ? ` <span class="muted">(${esc(m.sub)})</span>` : ""}</p><p class="ma">${esc(m.ans)}</p></li>`).join("")}</ul>` : ""}
+        <p class="note">Puedes repetir el diagnóstico cuando quieras desde Plan.</p>
+        <button class="btn primary big" data-go="hoy">Empezar mi primera sesión</button>
+      </section>`;
+  }
+
   function renderQuestion() {
     const el = $("#v-examen"), x = exam;
+    if (x.i >= x.qs.length && x.diag) return finishDiag(x);
     if (x.i >= x.qs.length) {
       S.ex.push({ d: today(), s: x.score, n: x.qs.length, t: x.title });
       S.ex = S.ex.slice(-30);
@@ -394,7 +483,7 @@ window.startApp = (M, R) => {
     el.innerHTML = `
       <div class="progress" aria-hidden="true"><span style="width:${(x.i / x.qs.length) * 100}%"></span></div>
       <article class="panel quiz">
-        <p class="eyebrow">Pregunta ${x.i + 1} de ${x.qs.length} · ${x.score} correctas</p>
+        <p class="eyebrow">${x.diag ? "Diagnóstico · " : ""}Pregunta ${x.i + 1} de ${x.qs.length}${x.diag ? "" : ` · ${x.score} correctas`}</p>
         <h2 class="quiz-q">${esc(q.q)}</h2>
         ${q.sub ? `<p class="quiz-sub">${esc(q.sub)}</p>` : ""}
         <div class="opts">${q.opts.map((o, k) => {
@@ -412,7 +501,7 @@ window.startApp = (M, R) => {
     const x = exam, q = x.qs[x.i];
     if (x.picked !== null) return;
     x.picked = k;
-    if (q.opts[k] === q.ans) x.score++;
+    if (q.opts[k] === q.ans) { x.score++; if (x.hits) x.hits.push(q.card); }
     else {
       x.misses.push(q);
       const p = S.p[q.card];
@@ -430,7 +519,8 @@ window.startApp = (M, R) => {
   }
   function itemRow(it) {
     const st = itemState(it);
-    const text = norm([it.name, it.alias, ...it.ing || [], ...it.comp || [], it.gar, it.esc, it.vaso, it.prep, it.origin, it.grape, it.notes, it.note].filter(Boolean).join(" "));
+    const text = norm([it.name, it.alias, it.desc, ...it.ing || [], ...it.comp || [], it.gar, it.esc, it.vaso, it.prep, it.origin, it.grape, it.notes, it.note].filter(Boolean).join(" "));
+    const img = imgOf(it);
     const body = it.wine
       ? `<p class="ri-ing">${esc(it.origin)} · <b>${esc(it.grape)}</b></p><p class="ri-ing muted">${esc(it.notes)}</p>`
       : it.ing.length ? `<p class="ri-ing">${it.ing.map(esc).join('<span class="sep"> · </span>')}</p>` : "";
@@ -442,7 +532,8 @@ window.startApp = (M, R) => {
     if (it.copa) meta.push('<span class="pill soft">También por copa</span>');
     if (it.alias) meta.push(`<span class="pill soft">En la tabla: ${esc(it.alias)}</span>`);
     if (it.note) meta.push(`<span class="pill warn">${esc(it.note)}</span>`);
-    return `<div class="row-i" data-text="${esc(text)}"><p class="ri-name"><i class="st st-${st}" title="${STLABEL[st]}"></i><span class="sr">${STLABEL[st]}: </span>${esc(it.name)}</p>${body}${meta.length ? `<p class="ri-meta">${meta.join("")}</p>` : ""}</div>`;
+    const proc = procHTML(it);
+    return `<div class="row-i${img ? " with-img" : ""}" data-text="${esc(text)}">${img ? `<img class="ri-img" src="${esc(img)}" alt="Foto de ${esc(it.name)}" loading="lazy" decoding="async">` : ""}<p class="ri-name"><i class="st st-${st}" title="${STLABEL[st]}"></i><span class="sr">${STLABEL[st]}: </span>${esc(it.name)}</p>${it.desc ? `<p class="ri-desc">${esc(it.desc)}</p>` : ""}${body}${meta.length ? `<p class="ri-meta">${meta.join("")}</p>` : ""}${proc ? `<details class="ri-proc"><summary>Cómo se monta</summary>${proc}</details>` : ""}</div>`;
   }
   function guideHTML() {
     const lastSt = {};
@@ -473,6 +564,11 @@ window.startApp = (M, R) => {
         <nav class="g-nav" aria-label="Etapas">${M.stages.map(s => `<button class="chip" data-jump="e${s.n}">E${s.n}</button>`).join("")}</nav>
         <p class="g-count" id="gcount" aria-live="polite"></p>
       </div>
+      ${DOCS.length ? `<section class="panel docs">
+        <h3>Documentos del restaurante</h3>
+        <p class="note">Se abren aparte y siempre muestran la versión más reciente.</p>
+        <ul class="doc-list">${DOCS.map(d => `<li><a class="doc" href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener"><span class="doc-t">${esc(d.t)}</span>${d.d ? `<span class="muted">${esc(d.d)}</span>` : ""}<span class="doc-go" aria-hidden="true">↗</span></a></li>`).join("")}</ul>
+      </section>` : ""}
       <div id="glist">${guideHTML()}</div>`;
     if (guideQuery) filterGuide(guideQuery);
   }
@@ -509,6 +605,13 @@ window.startApp = (M, R) => {
         <h2 class="h-display">Plan de 4 semanas</h2>
         <div class="counts"><div><b>${nMast}</b><span>dominadas</span></div><div><b>${nSeen}</b><span>vistas</span></div><div><b>${CARDS.length}</b><span>en total</span></div></div>
         <ol class="weeks">${weeks}</ol>
+      </section>
+      <section class="panel">
+        <h3>Tu nivel</h3>
+        ${S.lvl
+          ? `<p><b>${esc(LEVEL[S.lvl.n].t)}</b>${S.lvl.of ? ` · diagnóstico del ${fmt(S.lvl.d)}: ${S.lvl.s} de ${S.lvl.of}` : " · elegiste empezar desde cero"}</p><p class="note">${esc(LEVEL[S.lvl.n].d)}</p>`
+          : '<p class="note">Todavía no haces el diagnóstico. Sirve para saltarte lo que ya sabes.</p>'}
+        <button class="btn ghost" id="diaggo">${S.lvl ? "Repetir diagnóstico" : "Hacer diagnóstico"}</button>
       </section>
       <section class="panel">
         <h3>Ritmo</h3>
@@ -652,6 +755,8 @@ window.startApp = (M, R) => {
       case "more": return startSession(5);
       case "reveal": revealed = true; return renderCard();
       case "quit": session = null; return renderHoy();
+      case "diaggo": return startDiag();
+      case "diagskip": return skipDiag();
       case "examgo": return startExam();
       case "examagain": return startExam();
       case "nextq": exam.i++; exam.picked = null; return renderQuestion();
@@ -691,5 +796,5 @@ window.startApp = (M, R) => {
   if (!VIEWS.includes(start)) start = "hoy";
   go(start);
   connect();
-  window.__estudio = { CARDS, BY_ID, makeQ }; // para revisar desde la consola
+  window.__estudio = { CARDS, BY_ID, makeQ, get exam() { return exam; }, get S() { return S; } }; // para revisar desde la consola
 };

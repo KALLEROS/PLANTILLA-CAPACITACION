@@ -20,16 +20,28 @@ window.MENU = {
 
   items: [
     // ───────── ETAPA 1 ─────────
+    // Los primeros cuatro muestran la ficha visual completa: img (foto), desc (descripción) y proc (pasos de montaje).
+    // Las imágenes de la demo son ilustraciones de ejemplo; con un cliente real van fotos del emplatado correcto.
     { id: "guacamole", st: 1, cat: "Entradas", name: "Guacamole de Molcajete",
+      img: "img/demo-guacamole.svg",
+      desc: "Se prepara al momento y se sirve en el mismo molcajete. Es la entrada más pedida para compartir.",
       ing: ["aguacate hass (200 g)", "cebolla blanca picada", "jitomate en cubos", "chile serrano", "cilantro", "jugo de limón", "sal de grano", "queso cotija"],
-      comp: ["totopos de maíz", "salsa de molcajete"] },
+      comp: ["totopos de maíz", "salsa de molcajete"],
+      proc: ["Machaca el aguacate con la sal en el molcajete.", "Integra cebolla, jitomate, serrano y cilantro.", "Termina con limón y cotija encima.", "Sale con totopos en canasta y la salsa aparte."] },
     { id: "queso-fundido", st: 1, cat: "Entradas", name: "Queso Fundido con Chorizo",
+      img: "img/demo-queso-fundido.svg",
+      desc: "Llega burbujeando en cazuela caliente. Avisa al cliente que el plato quema.",
       ing: ["queso oaxaca y manchego (180 g)", "chorizo de la casa", "rajas poblanas", "cebolla asada"],
-      comp: ["4 tortillas de harina", "salsa verde cruda"] },
+      comp: ["4 tortillas de harina", "salsa verde cruda"],
+      proc: ["Base de chorizo y rajas en la cazuela.", "Cubre con la mezcla de quesos y gratina.", "Cebolla asada encima.", "Sale con tortillas en tortillero y la salsa aparte."] },
     { id: "alitas-tamarindo", st: 1, cat: "Entradas", name: "Alitas al Tamarindo",
+      img: "img/demo-alitas-tamarindo.svg",
+      desc: "Dulces y un poco picosas. Si el cliente no quiere picante, sugiere otra entrada.",
       ing: ["alitas de pollo (350 g)", "glaseado de tamarindo y chipotle", "ajonjolí tostado", "cebollín", "bastones de apio y zanahoria"],
       comp: ["aderezo de queso azul", "toallitas húmedas"] },
     { id: "ceviche-verde", st: 1, cat: "Entradas", name: "Ceviche Verde de Pescado",
+      img: "img/demo-ceviche-verde.svg",
+      desc: "Fresco y ácido. El pescado se cura en leche de tigre verde justo antes de salir.",
       ing: ["pescado blanco (150 g)", "leche de tigre verde", "pepino", "cebolla morada", "aguacate", "chile serrano", "cilantro"],
       comp: ["3 tostadas horneadas"] },
     { id: "chicharron-queso", st: 1, cat: "Entradas", name: "Chicharrón de Queso",
@@ -222,6 +234,13 @@ window.MENU = {
       origin: "Penedés, España", grape: "Macabeo, Xarel·lo y Parellada", notes: "manzana verde, pan tostado; burbuja fina" },
     { id: "v-rosado", st: 9, cat: "Vino rosado", name: "Rosado de Garnacha", wine: true, copa: true,
       origin: "Navarra, España", grape: "Garnacha", notes: "fresa, sandía, pétalos de rosa; seco y fresco" }
+  ],
+
+  // Ligas a los documentos vivos del restaurante (por ejemplo, checklists en Google Drive).
+  // t = título, d = descripción corta, url = https://... o una página de la propia app. Si la lista está vacía, la sección no aparece.
+  docs: [
+    { t: "Checklist de apertura", d: "Lo que se revisa antes de abrir el piso (ejemplo)", url: "ejemplos/checklist-apertura.html" },
+    { t: "Aviso de privacidad", d: "Qué datos guarda esta app y para qué", url: "privacidad.html" }
   ],
 
   // Códigos de marcaje en comanda (etapa final)

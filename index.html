@@ -196,6 +196,26 @@ select, input[type="search"], input[type="email"] { width: 100%; min-height: 46p
 .hint-t { font-family: var(--f-mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--mark); }
 .hint ul { margin: 0; padding-left: 1.1em; display: grid; gap: 4px; font-size: .95rem; }
 .g-cat > .note { padding-top: 8px; }
+/* Fichas visuales: foto, descripción y pasos (opcionales) */
+.tk-img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 6px; background: var(--bg); border: 1px solid var(--line); }
+.tk-desc { font-size: 1.02rem; }
+.proc { display: grid; gap: 6px; padding-top: 10px; border-top: 1px solid var(--line); }
+.proc-t { font-family: var(--f-mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.proc ol { margin: 0; padding-left: 1.3em; display: grid; gap: 4px; }
+.row-i.with-img { grid-template-columns: minmax(0, 1fr) 84px; column-gap: 14px; }
+.row-i.with-img > :not(.ri-img) { grid-column: 1; }
+.ri-img { grid-column: 2; grid-row: 1 / span 6; width: 84px; height: 84px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); }
+.ri-desc { color: var(--muted); font-size: .95rem; }
+.ri-proc summary { cursor: pointer; font-weight: 700; font-size: .92rem; color: var(--accent); padding: 4px 0; }
+.ri-proc .proc { border-top: 0; padding-top: 4px; }
+.ri-proc .proc-t { display: none; } /* el resumen ya dice "Cómo se monta" */
+/* Documentos del restaurante */
+.doc-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.doc { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 12px 14px; min-height: 46px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); text-decoration: none; }
+.doc:hover { border-color: var(--accent); }
+.doc .muted { grid-column: 1; font-size: .9rem; }
+.doc-t { font-weight: 700; }
+.doc-go { grid-column: 2; grid-row: 1 / span 2; align-self: center; color: var(--accent); font-weight: 700; }
 
 /* Plan */
 .weeks { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
