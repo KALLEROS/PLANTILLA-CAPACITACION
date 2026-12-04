@@ -113,32 +113,7 @@ window.startApp = (M, R) => {
   // Solo se aceptan ligas https o rutas de la propia app, para que un dato mal escrito no pueda ejecutar código.
   const safeUrl = u => (typeof u === "string" && (/^https:\/\/[^\s"<>]+$/i.test(u) || /^[\w][\w./-]*$/.test(u))) ? u : "";
   const DOCS = (M.docs || []).filter(d => d && d.t && safeUrl(d.url));
-  // EXPERIMENTO: el administrador puede tomar la foto de un platillo desde la Guía.
-  // Por ahora la foto se guarda solo en este teléfono (reducida a 800 px); falta decidir dónde se guardan de verdad.
-  const ADMIN = !!(R && R.rol === "admin");
-  const PHOTO_KEY = KEY + "-fotos";
-  let FOTOS = {};
-  try { FOTOS = JSON.parse(localStorage.getItem(PHOTO_KEY) || "{}") || {}; } catch (e) { FOTOS = {}; }
-  const localPhoto = it => (it && typeof FOTOS[it.id] === "string" && FOTOS[it.id].startsWith("data:image/") ? FOTOS[it.id] : "");
-  const imgOf = it => localPhoto(it) || (it && safeUrl(it.img)) || "";
-  async function takePhoto(id, file) {
-    if (!file || !file.type.startsWith("image/")) return;
-    const bmp = await createImageBitmap(file);
-    const k = Math.min(1, 800 / Math.max(bmp.width, bmp.height));
-    const cv = document.createElement("canvas");
-    cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k);
-    cv.getContext("2d").drawImage(bmp, 0, 0, cv.width, cv.height);
-    FOTOS[id] = cv.toDataURL("image/jpeg", 0.8);
-    try { localStorage.setItem(PHOTO_KEY, JSON.stringify(FOTOS)); }
-    catch (e) { delete FOTOS[id]; alert("Ya no cabe otra foto en este teléfono. En la versión real las fotos se guardarán en la nube."); }
-    refreshGuide();
-  }
-  function removePhoto(id) {
-    delete FOTOS[id];
-    try { localStorage.setItem(PHOTO_KEY, JSON.stringify(FOTOS)); } catch (e) { /* sin almacenamiento */ }
-    refreshGuide();
-  }
-  function refreshGuide() { const y = window.scrollY; renderGuia(); window.scrollTo(0, y); }
+  const imgOf = it => (it && safeUrl(it.img)) || "";
   const procHTML = it => Array.isArray(it.proc) && it.proc.length
     ? `<div class="proc"><p class="proc-t">Cómo se monta</p><ol>${it.proc.map(x => `<li>${esc(x)}</li>`).join("")}</ol></div>` : "";
 
@@ -536,7 +511,6 @@ window.startApp = (M, R) => {
   }
 
   /* ── Guía ── */
-  const CAM_ICO = '<svg class="ico-s" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
   const STLABEL = { new: "Sin estudiar", learn: "Aprendiendo", ok: "Dominado" };
   function itemState(it) {
     const cs = CARDS.filter(c => c.it === it);
@@ -559,15 +533,7 @@ window.startApp = (M, R) => {
     if (it.alias) meta.push(`<span class="pill soft">En la tabla: ${esc(it.alias)}</span>`);
     if (it.note) meta.push(`<span class="pill warn">${esc(it.note)}</span>`);
     const proc = procHTML(it);
-    const fid = esc(it.id);
-    const cam = ADMIN && !it.wine && !it.list ? `<p class="ri-cam">
-        <label class="chip cam" for="cam-${fid}">${CAM_ICO}${img ? "Cambiar foto" : "Tomar foto"}</label>
-        <input id="cam-${fid}" type="file" accept="image/*" capture="environment" data-photo="${fid}" hidden>
-        <label class="chip" for="gal-${fid}">Desde galería</label>
-        <input id="gal-${fid}" type="file" accept="image/*" data-photo="${fid}" hidden>
-        ${localPhoto(it) ? `<button class="chip" data-unphoto="${fid}">Quitar foto</button>` : ""}
-      </p>` : "";
-    return `<div class="row-i${img ? " with-img" : ""}" data-text="${esc(text)}">${img ? `<img class="ri-img" src="${esc(img)}" alt="Foto de ${esc(it.name)}" loading="lazy" decoding="async">` : ""}<p class="ri-name"><i class="st st-${st}" title="${STLABEL[st]}"></i><span class="sr">${STLABEL[st]}: </span>${esc(it.name)}</p>${it.desc ? `<p class="ri-desc">${esc(it.desc)}</p>` : ""}${body}${meta.length ? `<p class="ri-meta">${meta.join("")}</p>` : ""}${proc ? `<details class="ri-proc"><summary>Cómo se monta</summary>${proc}</details>` : ""}${cam}</div>`;
+    return `<div class="row-i${img ? " with-img" : ""}" data-text="${esc(text)}">${img ? `<img class="ri-img" src="${esc(img)}" alt="Foto de ${esc(it.name)}" loading="lazy" decoding="async">` : ""}<p class="ri-name"><i class="st st-${st}" title="${STLABEL[st]}"></i><span class="sr">${STLABEL[st]}: </span>${esc(it.name)}</p>${it.desc ? `<p class="ri-desc">${esc(it.desc)}</p>` : ""}${body}${meta.length ? `<p class="ri-meta">${meta.join("")}</p>` : ""}${proc ? `<details class="ri-proc"><summary>Cómo se monta</summary>${proc}</details>` : ""}</div>`;
   }
   function guideHTML() {
     const lastSt = {};
@@ -703,7 +669,7 @@ window.startApp = (M, R) => {
             <td>${r.minutos}</td>
             <td>${r.total ? Math.round((r.dominadas / r.total) * 100) + "%" : "—"}</td>
             <td>${esc(r.ultimo_examen || "—")}</td>
-            <td class="td-act"><button class="chip on-soft" data-usage="${esc(r.miembro_id)}">Ver uso</button><button class="chip" data-toggle="${esc(r.miembro_id)}" data-on="${r.activo ? 1 : 0}">${r.activo ? "Desactivar" : "Activar"}</button></td>
+            <td><button class="chip" data-toggle="${esc(r.miembro_id)}" data-on="${r.activo ? 1 : 0}">${r.activo ? "Desactivar" : "Activar"}</button></td>
           </tr>`).join("")}</tbody>
         </table></div>
         <div class="row"><button class="btn" id="csv">Descargar CSV</button><button class="btn ghost" id="teamreload">Actualizar</button></div>
@@ -720,107 +686,6 @@ window.startApp = (M, R) => {
         <p class="note">Cada persona activa ocupa un lugar de la licencia. Desactiva a quien ya no trabaje aquí para liberar su lugar; su historial se conserva.</p>
       </section>`;
   }
-  /* ── EXPERIMENTO: uso de cada persona en gráficas (abre desde "Ver uso" en Equipo) ── */
-  // Gráficas en SVG, sin librerías, para que abran sin señal. Colores: el verde de la app en tres tonos (de claro a oscuro).
-  const svgEsc = esc;
-  function donutSVG(parts, label) {
-    const tot = parts.reduce((s, p) => s + p.v, 0) || 1, R0 = 54, R1 = 34, C = 64;
-    let a = -Math.PI / 2;
-    const arcs = parts.filter(p => p.v > 0).map(p => {
-      const sweep = (p.v / tot) * Math.PI * 2, gap = parts.filter(x => x.v > 0).length > 1 ? 0.035 : 0;
-      const a0 = a + gap / 2, a1 = a + sweep - gap / 2; a += sweep;
-      if (sweep >= Math.PI * 2 - 1e-6) return `<circle cx="${C}" cy="${C}" r="${(R0 + R1) / 2}" fill="none" stroke="${p.c}" stroke-width="${R0 - R1}"><title>${svgEsc(p.t)}: ${p.v}</title></circle>`;
-      const pt = (r, t) => `${(C + r * Math.cos(t)).toFixed(2)} ${(C + r * Math.sin(t)).toFixed(2)}`;
-      const big = a1 - a0 > Math.PI ? 1 : 0;
-      return `<path d="M ${pt(R0, a0)} A ${R0} ${R0} 0 ${big} 1 ${pt(R0, a1)} L ${pt(R1, a1)} A ${R1} ${R1} 0 ${big} 0 ${pt(R1, a0)} Z" fill="${p.c}"><title>${svgEsc(p.t)}: ${p.v} (${Math.round(100 * p.v / tot)}%)</title></path>`;
-    }).join("");
-    return `<svg class="donut" viewBox="0 0 128 128" role="img" aria-label="${svgEsc(label)}">${arcs}
-      <text x="${C}" y="${C - 2}" text-anchor="middle" class="d-big">${Math.round(100 * parts[0].v / tot)}%</text>
-      <text x="${C}" y="${C + 14}" text-anchor="middle" class="d-sm">${svgEsc(parts[0].t.toLowerCase())}</text></svg>`;
-  }
-  function barsSVG(vals, labels, { max, unit, aria, hi = -1 }) {
-    const W = 320, H = 140, P = { t: 18, r: 6, b: 22, l: 28 }, n = vals.length;
-    const top = max || Math.max(1, ...vals), iw = W - P.l - P.r, ih = H - P.t - P.b, bw = iw / n, gap = 2;
-    const y = v => P.t + ih - (v / top) * ih;
-    const grid = [0, top / 2, top].map(v => `<line x1="${P.l}" x2="${W - P.r}" y1="${y(v)}" y2="${y(v)}" class="${v ? "gl" : "base"}"/><text x="${P.l - 5}" y="${y(v) + 3}" text-anchor="end" class="ax">${Math.round(v)}</text>`).join("");
-    const bars = vals.map((v, i) => {
-      const x = P.l + i * bw + gap / 2, w = bw - gap, h = Math.max(v ? 2 : 0, (v / top) * ih);
-      const r = Math.min(4, w / 2, h);
-      const path = h ? `M ${x} ${P.t + ih} V ${P.t + ih - h + r} Q ${x} ${P.t + ih - h} ${x + r} ${P.t + ih - h} H ${x + w - r} Q ${x + w} ${P.t + ih - h} ${x + w} ${P.t + ih - h + r} V ${P.t + ih} Z` : "";
-      return `<g class="bar-g"><rect x="${P.l + i * bw}" y="${P.t}" width="${bw}" height="${ih}" class="hit"/>${path ? `<path d="${path}" class="${i === hi ? "b-hi" : "b"}"/>` : ""}<title>${svgEsc(labels[i])}: ${v} ${unit}</title></g>`;
-    }).join("");
-    const step = Math.ceil(n / 7);
-    const xl = labels.map((l, i) => (i % step === 0 || i === n - 1) && !(i !== n - 1 && n - 1 - i < step) ? `<text x="${P.l + i * bw + bw / 2}" y="${H - 6}" text-anchor="middle" class="ax">${svgEsc(l.split(" ")[0])}</text>` : "").join("");
-    return `<svg class="bars-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${svgEsc(aria)}">${grid}${bars}${xl}</svg>`;
-  }
-  // Modo demostración: detalle inventado pero coherente con los totales de la tabla. Con un restaurante real
-  // se pediría a la base (R.usage); mientras no exista esa función, solo se muestran los totales.
-  function demoUsage(r) {
-    let s = [...String(r.miembro_id)].reduce((a, c) => a + c.charCodeAt(0) * 97, 7);
-    const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
-    const days = [], t = new Date();
-    const activeDays = Math.round((r.dias_30 / 30) * 14);
-    const perDay = activeDays ? r.minutos / Math.max(r.dias_30, 1) : 0;
-    for (let i = 13; i >= 0; i--) {
-      const d = new Date(t); d.setDate(t.getDate() - i);
-      const on = i < 7 ? rnd() < r.dias_7 / 7 : rnd() < activeDays / 14;
-      days.push({ d: ymd(d), m: on ? Math.max(3, Math.round(perDay * (0.5 + rnd()))) : 0 });
-    }
-    const last = parseInt(r.ultimo_examen, 10) || 0;
-    const exams = Array.from({ length: r.num_examenes }, (_, i) => i === r.num_examenes - 1 ? last : Math.max(2, Math.min(10, Math.round(last - (r.num_examenes - 1 - i) * (0.6 + rnd())))));
-    const diag = r.num_examenes ? Math.max(1, Math.min(10, (exams[0] || last) - 1 - Math.round(rnd() * 2))) : null;
-    return { days, exams, diag };
-  }
-  async function openUsage(id) {
-    const r = (team || []).find(x => String(x.miembro_id) === String(id));
-    if (!r) return;
-    let u = null, demo = false;
-    if (R.usage) { try { u = await R.usage(id); } catch (e) { u = null; } }
-    else if (R.demo) { u = demoUsage(r); demo = true; }
-    const learning = Math.max(0, r.vistas - r.dominadas), unseen = Math.max(0, r.total - r.vistas);
-    const C1 = "var(--accent)", C2 = "color-mix(in srgb, var(--accent) 45%, var(--surface))", C3 = "var(--line)";
-    const parts = [{ t: "Dominadas", v: r.dominadas, c: C1 }, { t: "Aprendiendo", v: learning, c: C2 }, { t: "Sin ver", v: unseen, c: C3 }];
-    const lvl = u && u.diag != null ? (u.diag >= DIAG_PASS ? "exp" : "nuevo") : null;
-    const days = u ? u.days : [], mins = days.map(d => d.m), labs = days.map(d => fmt(d.d));
-    const exams = u ? u.exams : [];
-    const avg = days.filter(d => d.m).length ? Math.round(mins.reduce((a, b) => a + b, 0) / days.filter(d => d.m).length) : 0;
-    const box = document.createElement("div");
-    box.className = "sheet-backdrop";
-    box.innerHTML = `
-      <div class="sheet usage" role="dialog" aria-modal="true" aria-labelledby="usageT">
-        <div class="row-sp"><div><p class="eyebrow">Uso de la app${demo ? " · datos de ejemplo" : ""}</p><h3 id="usageT">${esc(r.nombre || r.correo)}</h3></div><button class="icon-btn" id="usageX" aria-label="Cerrar"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-        <div class="tiles">
-          <div><b>${r.minutos}</b><span>minutos en total</span></div>
-          <div><b>${r.dias_7}<small>/7</small></b><span>días activos esta semana</span></div>
-          <div><b>${esc((r.ultimo_examen || "—").replace("/", " / "))}</b><span>último examen</span></div>
-          <div><b>${u && u.diag != null ? `${u.diag}<small>/10</small>` : "—"}</b><span>${lvl ? esc(LEVEL[lvl].t) : "diagnóstico"}</span></div>
-        </div>
-        <section class="chart">
-          <h4>Tarjetas del menú</h4>
-          <div class="donut-row">${donutSVG(parts, `Tarjetas: ${r.dominadas} dominadas, ${learning} aprendiendo, ${unseen} sin ver`)}
-            <ul class="legend">${parts.map(p => `<li><i style="background:${p.c}"></i><span>${p.t}</span><b>${p.v}</b></li>`).join("")}</ul></div>
-        </section>
-        ${u ? `
-        <section class="chart">
-          <div class="row-sp"><h4>Minutos por día · últimos 14 días</h4><span class="muted">promedio ${avg} min</span></div>
-          ${barsSVG(mins, labs, { unit: "min", aria: `Minutos por día en los últimos 14 días; promedio ${avg} minutos los días que entró`, hi: mins.length - 1 })}
-        </section>
-        <section class="chart">
-          <div class="row-sp"><h4>Exámenes</h4><span class="muted">calificación sobre 10</span></div>
-          ${exams.length ? barsSVG(exams, exams.map((_, i) => `Examen ${i + 1}`), { max: 10, unit: "de 10", aria: `Calificaciones de ${exams.length} exámenes: ${exams.join(", ")}`, hi: exams.length - 1 }) : '<p class="note">Todavía no hace exámenes.</p>'}
-        </section>
-        <details class="tbl"><summary>Ver como tabla</summary>
-          <table class="team"><thead><tr><th>Día</th><th>Minutos</th></tr></thead><tbody>${days.map(d => `<tr><td>${fmt(d.d)}</td><td>${d.m}</td></tr>`).join("")}</tbody></table>
-        </details>` : '<p class="note">El detalle por día, el historial de exámenes y el diagnóstico necesitan un cambio en la base de datos (pendiente). Por ahora solo se ven los totales.</p>'}
-      </div>`;
-    const close = () => { box.remove(); document.removeEventListener("keydown", onKey); };
-    const onKey = e => { if (e.key === "Escape") close(); };
-    box.addEventListener("click", e => { if (e.target === box || e.target.closest("#usageX")) close(); });
-    document.addEventListener("keydown", onKey);
-    document.body.appendChild(box);
-    box.querySelector("#usageX").focus();
-  }
-
   async function toggleMember(id, on) {
     teamMsg = "";
     try { await R.setActive(id, !on); } catch (e) { teamMsg = e.message; }
@@ -851,15 +716,13 @@ window.startApp = (M, R) => {
   }
 
   /* ── Navegación ── */
-  // "news" es un experimento (news.js): solo existe en la rama "experimentos".
-  const VIEWS = ["hoy", "examen", "guia", "plan"].concat(R && R.rol === "admin" ? ["equipo"] : [], window.renderNews ? ["news"] : []);
+  const VIEWS = ["hoy", "examen", "guia", "plan"].concat(R && R.rol === "admin" ? ["equipo"] : []);
   let current = "hoy";
   function render(v) {
     if (v === "hoy") renderHoy();
     else if (v === "examen") renderExam();
     else if (v === "guia") renderGuia();
     else if (v === "equipo") renderEquipo();
-    else if (v === "news") window.renderNews($("#v-news"), { admin: ADMIN });
     else renderPlan();
   }
   function go(v) {
@@ -883,8 +746,6 @@ window.startApp = (M, R) => {
     if (b.dataset.g) return grade(+b.dataset.g);
     if (b.dataset.k) return choose(+b.dataset.k);
     if (b.dataset.toggle) return toggleMember(b.dataset.toggle, b.dataset.on === "1");
-    if (b.dataset.usage) return openUsage(b.dataset.usage);
-    if (b.dataset.unphoto) return removePhoto(b.dataset.unphoto);
     if (b.dataset.jump) {
       const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
       return document.getElementById(b.dataset.jump)?.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });
@@ -912,7 +773,6 @@ window.startApp = (M, R) => {
     if (e.target.id === "addform") { e.preventDefault(); addMember(); }
   });
   document.addEventListener("change", e => {
-    if (e.target.dataset.photo && e.target.files[0]) return void takePhoto(e.target.dataset.photo, e.target.files[0]);
     if (e.target.id === "scope") examScope = e.target.value;
     if (e.target.id === "newper") { S.newPer = +e.target.value; save(); renderPlan(); }
   });

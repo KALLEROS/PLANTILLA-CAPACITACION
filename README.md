@@ -17,6 +17,13 @@ Los repositorios de los restaurantes son públicos solo porque GitHub Pages grat
 
 Todos los restaurantes comparten una sola base de Supabase. Cada app sabe cuál es el suyo por la `clave` de su `config.js`.
 
+## Versión de pruebas (`laboratorio/`)
+Los experimentos (News, tema claro u oscuro, foto desde la Guía, gráficas de uso) viven en la carpeta `laboratorio/`, que es una copia completa de la app.
+- **Liga:** https://kalleros.github.io/PLANTILLA-CAPACITACION/laboratorio/ (QR en `qr-laboratorio.png`). Pide un código antes de entrar; el código no está escrito en el repositorio, solo su huella.
+- El código es un candado sencillo para quien solo tiene la liga, no seguridad fuerte: no pongas ahí nada privado.
+- Guarda su progreso y su copia sin señal con otros nombres, así no se mezcla con la demo en el mismo teléfono.
+- Lo que funcione bien se pasa a la raíz (la demo de siempre). Respaldo de la demo antes de los experimentos: rama `respaldo-antes-de-news`.
+
 ## Restaurante nuevo
 1. Copia este repositorio a uno nuevo (`CAPACITACION-<NOMBRE>`), sin `data.js` (quítalo también de `index.html` y de `FILES` en `sw.js`).
 2. En `config.js` llena `supabaseUrl`, `supabaseAnonKey`, una `clave` nueva (ej. `tacos-don-pepe`) y el `nombre`.
@@ -37,16 +44,8 @@ La primera vez que alguien abre la app, antes de las tarjetas, hace 10 preguntas
 - **Menos de 7 → "paso a paso":** empieza desde la etapa 1, con 8 nuevas por día y preguntas fáciles primero.
 - Se puede repetir desde Plan. El resultado se guarda como un examen más ("Diagnóstico"), así que el gerente lo ve en Equipo.
 
-## Funciones en prueba (boceto)
-- **News:** publicaciones y Reels vacíos. Los administradores ven los espacios para insertar; el personal ve los Reels a pantalla completa y al llegar al último vuelven a empezar.
-- **Ruedita ⚙ (Configuración):** tema oscuro o claro (se guarda en el teléfono; si no eligen nada, oscuro) y carga de imágenes de prueba.
-- **Foto del platillo desde la Guía (administradores):** tomar foto con la cámara o elegirla de la galería. Por ahora se guarda solo en ese teléfono; falta subirla a Supabase Storage.
-- **"Ver uso" en Equipo:** minutos por día, tarjetas dominadas (pastel), exámenes y diagnóstico. En la demo son datos de ejemplo; con datos reales falta guardar los minutos de cada día en la base.
-
-Respaldo de la versión anterior a estas funciones: rama `respaldo-antes-de-news`.
-
 ## Archivos
-- `data.js`: menú de ejemplo. `app.js`: tarjetas, examen, guía y plan. `auth.js`: Google y panel de equipo. `news.js`: News y Configuración.
+- `data.js`: menú de ejemplo. `app.js`: tarjetas, examen, guía y plan. `auth.js`: Google y panel de equipo.
 - `supabase/schema.sql` + `supabase/multi-restaurante.sql`: base de datos.
 - `prueba/`, `sin-marca/`, `sala-de-despecho/`: redirecciones de los links viejos.
 
