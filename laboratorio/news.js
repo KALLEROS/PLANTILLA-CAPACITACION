@@ -207,7 +207,7 @@
   function setTheme(t) {
     try { localStorage.setItem(THEME_KEY, t); } catch (e) {}
     document.documentElement.dataset.theme = t === "claro" ? "light" : "dark";
-    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t === "claro" ? "#FFFFFF" : "#19201B";
+    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t === "claro" ? "#FFFFFF" : "#26164A";
     openSettings();
     $(`[data-theme-set="${t}"]`)?.focus();
   }
