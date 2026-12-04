@@ -1,7 +1,7 @@
 // Guarda la app en el teléfono para que abra aunque no haya señal en el restaurante.
 // Solo borra copias viejas de esta versión: las otras versiones de la app viven en el mismo dominio.
 // Primero intenta la red (para recibir actualizaciones) y si falla usa la copia guardada.
-const CACHE = "capacitacion-demo-v5-exp";
+const CACHE = "capacitacion-demo-v6-exp";
 const FILES = ["./", "./index.html", "./data.js", "./app.js", "./config.js", "./auth.js", "./pwa.js", "./manifest.webmanifest",
                "./icon-180.png", "./icon-192.png", "./icon-512.png"];
 

@@ -239,7 +239,7 @@ select, input[type="search"], input[type="email"] { width: 100%; min-height: 46p
 .btn.google:disabled { opacity: .6; cursor: progress; }
 
 /* Equipo */
-.table-wrap { overflow-x: auto; margin-inline: -20px; padding-inline: 20px; }
+.table-wrap { position: relative; overflow-x: auto; margin-inline: -20px; padding-inline: 20px; } /* relative: que el texto oculto (.sr) de la tabla no ensanche la página en el teléfono */
 .team { width: 100%; min-width: 620px; border-collapse: collapse; font-size: .9rem; font-variant-numeric: tabular-nums; }
 .team th { text-align: left; font-family: var(--f-mono); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 6px 8px; border-bottom: 2px solid var(--line); vertical-align: bottom; }
 .team td { padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
@@ -326,6 +326,65 @@ select, input[type="search"], input[type="email"] { width: 100%; min-height: 46p
 .pics figure { margin: 0; display: grid; gap: 4px; }
 .pics img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
 .pics figcaption { font-size: .75rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* News: vista de personal y Reels en ciclo */
+.seg { display: inline-grid; grid-auto-flow: column; justify-self: start; border: 1px solid var(--line); border-radius: 99px; padding: 3px; gap: 2px; }
+.seg button { border: 0; background: none; border-radius: 99px; padding: 8px 14px; min-height: 40px; font-weight: 700; color: var(--muted); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.reels-cta { display: flex; align-items: center; gap: 14px; text-align: left; padding: 16px; border-radius: var(--r); border: 0; cursor: pointer; color: #fff; background: linear-gradient(135deg, hsl(var(--h) 45% 32%), hsl(calc(var(--h) + 40) 50% 22%)); }
+.reels-cta b { display: block; font-size: 1.05rem; }
+.reels-cta span span { font-size: .88rem; opacity: .85; }
+.reels-cta-play { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: rgba(255,255,255,.16); }
+.slot.quiet { border-style: solid; border-color: transparent; background: linear-gradient(160deg, hsl(var(--h) 25% 45% / .35), hsl(var(--h) 25% 30% / .2)); }
+.post-txt { display: grid; gap: 2px; }
+.reel-media.empty { grid-area: 1 / 1; border-radius: 14px; display: grid; place-items: center; align-content: center; gap: 10px; color: rgba(255,255,255,.9); background: radial-gradient(120% 80% at 30% 20%, hsl(var(--h) 55% 38%), hsl(calc(var(--h) + 50) 45% 14%)); overflow: hidden; position: relative; }
+.reel-num { position: absolute; top: 40px; left: 18px; font-family: var(--f-display); font-weight: 800; font-size: 5.5rem; line-height: 1; opacity: .18; }
+.reel-play { display: grid; place-items: center; width: 92px; height: 92px; border-radius: 50%; background: rgba(255,255,255,.12); }
+.reel.playing .reel-play { animation: pulse 1.6s ease-in-out infinite; }
+.reel-of { font-family: var(--f-mono); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; opacity: .8; }
+.reel-time { position: absolute; z-index: 1; top: calc(8px + env(safe-area-inset-top, 0px)); left: 22px; right: 76px; height: 3px; border-radius: 2px; background: rgba(255,255,255,.22); overflow: hidden; }
+.reel-time span { display: block; height: 100%; width: 0; background: #fff; }
+.reel.playing .reel-time span { animation: play 8s linear forwards; }
+.reel-txt { display: grid; gap: 2px; }
+.reel-txt .sk-bar { background: rgba(255,255,255,.28); }
+.reels-count { position: absolute; z-index: 2; top: calc(24px + env(safe-area-inset-top, 0px)); left: 22px; font-family: var(--f-mono); font-size: 12px; letter-spacing: .06em; color: rgba(255,255,255,.85); pointer-events: none; }
+@keyframes play { to { width: 100%; } }
+@keyframes pulse { 50% { transform: scale(1.08); background: rgba(255,255,255,.2); } }
+/* Guía: tomar foto (solo administrador) */
+.ri-cam { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 4px; }
+.ri-cam .chip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; }
+.chip.cam { border-color: var(--accent); color: var(--accent); font-weight: 700; }
+.ico-s { width: 16px; height: 16px; }
+/* Equipo: uso de cada persona en gráficas */
+.td-act { white-space: nowrap; }
+.td-act .chip + .chip { margin-left: 6px; }
+.chip.on-soft { border-color: var(--accent); color: var(--accent); font-weight: 700; }
+.usage { max-width: 560px; max-height: 92vh; overflow-y: auto; }
+.tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.tiles > div { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: grid; gap: 2px; }
+.tiles b { font-family: var(--f-display); font-size: 1.5rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.tiles small { font-size: .9rem; color: var(--muted); font-weight: 600; }
+.tiles span { font-size: .85rem; color: var(--muted); }
+.chart { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+.chart h4 { margin: 0; font-size: 1rem; }
+.donut-row { display: grid; grid-template-columns: 128px 1fr; align-items: center; gap: 18px; }
+.donut { width: 128px; height: 128px; }
+.donut path, .donut circle { stroke: var(--surface); stroke-width: 0; }
+.d-big { font-family: var(--f-display); font-weight: 800; font-size: 20px; fill: var(--ink); }
+.d-sm { font-size: 10px; fill: var(--muted); }
+.legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.legend li { display: grid; grid-template-columns: 12px 1fr auto; align-items: center; gap: 8px; }
+.legend i { width: 12px; height: 12px; border-radius: 3px; }
+.legend b { font-variant-numeric: tabular-nums; }
+.bars-svg { width: 100%; height: auto; overflow: visible; }
+.bars-svg .b { fill: color-mix(in srgb, var(--accent) 55%, var(--surface)); }
+.bars-svg .b-hi { fill: var(--accent); }
+.bars-svg .hit { fill: transparent; }
+.bars-svg .bar-g:hover .b { fill: var(--accent); }
+.bars-svg .gl { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 3; }
+.bars-svg .base { stroke: var(--muted); stroke-width: 1; }
+.bars-svg .ax { font-size: 9px; fill: var(--muted); font-family: var(--f-mono); }
+.tbl summary { cursor: pointer; font-weight: 700; color: var(--accent); padding: 6px 0; }
 
 @media (max-width: 420px) {
   .tabs button { padding-inline: 2px; font-size: .92rem; }
