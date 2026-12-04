@@ -716,13 +716,15 @@ window.startApp = (M, R) => {
   }
 
   /* ── Navegación ── */
-  const VIEWS = ["hoy", "examen", "guia", "plan"].concat(R && R.rol === "admin" ? ["equipo"] : []);
+  // "news" es un experimento (news.js): solo existe en la rama "experimentos".
+  const VIEWS = ["hoy", "examen", "guia", "plan"].concat(R && R.rol === "admin" ? ["equipo"] : [], window.renderNews ? ["news"] : []);
   let current = "hoy";
   function render(v) {
     if (v === "hoy") renderHoy();
     else if (v === "examen") renderExam();
     else if (v === "guia") renderGuia();
     else if (v === "equipo") renderEquipo();
+    else if (v === "news") window.renderNews($("#v-news"));
     else renderPlan();
   }
   function go(v) {

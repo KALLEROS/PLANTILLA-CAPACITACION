@@ -263,7 +263,72 @@ select, input[type="search"], input[type="email"] { width: 100%; min-height: 46p
 .sheet ol { margin: 0; padding-left: 22px; display: grid; gap: 12px; }
 .sheet .share-ico { width: 18px; height: 18px; vertical-align: -3px; color: var(--accent); }
 
+/* ── EXPERIMENTO: News (publicaciones y Reels) y configuración ── */
+.brand-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.icon-btn { flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.icon-btn:hover { border-color: var(--accent); color: var(--accent); }
+.ico { width: 22px; height: 22px; }
+.ico.big { width: 34px; height: 34px; }
+.ico.huge { width: 56px; height: 56px; }
+.row-sp { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip.on { cursor: default; }
+/* Silueta: lo que va ahí todavía no existe */
+.slot { display: grid; place-items: center; align-content: center; gap: 4px; text-align: center; border: 2px dashed var(--line); border-radius: 10px; color: var(--muted); background: repeating-linear-gradient(135deg, transparent 0 12px, color-mix(in srgb, var(--line) 35%, transparent) 12px 13px); }
+.slot b { color: var(--ink); font-size: .98rem; }
+.slot span { font-size: .85rem; }
+.slot-media { aspect-ratio: 4 / 5; }
+.slot-text { display: flex; align-items: center; gap: 10px; text-align: left; padding: 12px 14px; min-height: 48px; }
+.slot-text .ico { flex: none; width: 18px; height: 18px; }
+.slot-input.tall { min-height: 90px; align-items: flex-start; }
+.slot-pick { cursor: pointer; overflow: hidden; }
+.slot-pick:hover { border-color: var(--accent); color: var(--accent); }
+.slot-pick.has { border-style: solid; padding: 0; background: var(--bg); }
+.slot-pick img { width: 100%; height: 100%; object-fit: cover; }
+.slot-empty { padding: 22px; grid-column: 1 / -1; }
+.sk-bar { display: block; height: 10px; border-radius: 6px; background: var(--line); }
+.sk-bar.thin { height: 8px; margin-top: 6px; opacity: .7; }
+.sk-avatar { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--line); }
+.feed { display: grid; gap: 16px; }
+.post { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; display: grid; gap: 12px; }
+.post-h { display: flex; align-items: center; gap: 10px; }
+.post-who { flex: 1; min-width: 0; }
+.post-act { display: flex; gap: 14px; color: var(--muted); }
+.reel-strip { display: grid; grid-auto-flow: column; grid-auto-columns: 132px; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px; }
+.reel-th { scroll-snap-align: start; display: grid; gap: 8px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; text-align: left; }
+.reel-th-in { aspect-ratio: 9 / 16; display: grid; place-items: center; align-content: center; gap: 4px; border: 2px dashed var(--line); border-radius: 12px; color: var(--muted); text-align: center; padding: 8px; }
+.reel-th:hover .reel-th-in { border-color: var(--accent); color: var(--accent); }
+.reel-th-in b { color: var(--ink); font-size: .9rem; }
+.reel-th-in span { font-size: .8rem; }
+.reels { position: fixed; inset: 0; z-index: 60; background: #0B0E0C; color: #F1F4F1; }
+.reels-scroll { height: 100%; overflow-y: auto; scroll-snap-type: y mandatory; }
+.reel { position: relative; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; display: grid; max-width: 480px; margin: 0 auto; padding: calc(14px + env(safe-area-inset-top, 0px)) 14px calc(18px + env(safe-area-inset-bottom, 0px)); }
+.reel-media { grid-area: 1 / 1; border-color: #3A433C; color: #9AA69C; background: repeating-linear-gradient(135deg, transparent 0 14px, rgba(255,255,255,.04) 14px 15px); }
+.reel-media b { color: #F1F4F1; }
+.reel-bars { position: absolute; top: calc(6px + env(safe-area-inset-top, 0px)); left: 22px; right: 70px; display: flex; gap: 4px; z-index: 1; }
+.reel-bars span { flex: 1; height: 3px; border-radius: 2px; background: rgba(255,255,255,.25); }
+.reel-bars span.on { background: #F1F4F1; }
+.reel-side { position: absolute; right: 24px; bottom: 170px; display: grid; gap: 18px; }
+.reel-side span { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,.08); }
+.reel-cap { position: absolute; left: 24px; right: 84px; bottom: calc(30px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 8px; }
+.reel-who { display: flex; align-items: center; gap: 10px; }
+.reel-who .sk-bar, .reel .sk-avatar { background: #3A433C; }
+.slot.dark { border-color: #3A433C; color: #9AA69C; background: rgba(11,14,12,.7); min-height: 42px; padding: 8px 12px; }
+.slot.dark b { color: #F1F4F1; }
+.reels-x { position: absolute; z-index: 2; top: calc(14px + env(safe-area-inset-top, 0px)); right: 16px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255,255,255,.12); color: #fff; display: grid; place-items: center; cursor: pointer; }
+.settings { max-height: 88vh; overflow-y: auto; }
+.set-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.set-row > div { display: grid; gap: 2px; min-width: 0; }
+.set-row .muted { font-size: .88rem; }
+.set-row.off { opacity: .55; }
+.set-row label.btn { flex: none; }
+.pics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.pics figure { margin: 0; display: grid; gap: 4px; }
+.pics img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
+.pics figcaption { font-size: .75rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
 @media (max-width: 420px) {
+  .tabs button { padding-inline: 2px; font-size: .92rem; }
   body { font-size: 16px; }
   .panel { padding: 16px; }
   .ticket { padding: 0 16px 18px; }
@@ -287,9 +352,12 @@ select, input[type="search"], input[type="email"] { width: 100%; min-height: 46p
 
 <header class="top">
   <div class="top-in wrap">
-    <div class="brand">
-      <p class="brand-k">Restaurante Demo · Capacitación</p>
-      <h1>De runner a mesero</h1>
+    <div class="brand-row">
+      <div class="brand">
+        <p class="brand-k">Restaurante Demo · Capacitación</p>
+        <h1>De runner a mesero</h1>
+      </div>
+      <button class="icon-btn" id="gear" aria-label="Configuración"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     </div>
     <nav class="tabs" aria-label="Secciones" hidden>
       <button data-tab="hoy" aria-current="page">Hoy</button>
@@ -297,6 +365,7 @@ select, input[type="search"], input[type="email"] { width: 100%; min-height: 46p
       <button data-tab="guia">Guía</button>
       <button data-tab="plan">Plan</button>
       <button data-tab="equipo" hidden>Equipo</button>
+      <button data-tab="news">News</button>
     </nav>
   </div>
 </header>
@@ -312,6 +381,7 @@ select, input[type="search"], input[type="email"] { width: 100%; min-height: 46p
   <div id="v-examen" class="view" hidden></div>
   <div id="v-guia" class="view" hidden></div>
   <div id="v-plan" class="view" hidden></div>
+  <div id="v-news" class="view" hidden></div>
   <div id="v-equipo" class="view" hidden></div>
   <div id="gate" class="view" hidden></div>
   <noscript><p class="panel">Esta guía necesita JavaScript activado.</p></noscript>
@@ -347,6 +417,7 @@ select, input[type="search"], input[type="email"] { width: 100%; min-height: 46p
 </script>
 <script src="data.js"></script>
 <script src="app.js"></script>
+<script src="news.js"></script>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="auth.js"></script>
