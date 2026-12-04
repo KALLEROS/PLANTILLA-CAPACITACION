@@ -184,6 +184,12 @@
         <div class="row-sp"><h3 id="setT">Configuración</h3><button class="icon-btn" id="setClose" aria-label="Cerrar">${ico("x")}</button></div>
         <p class="note">Boceto: las imágenes que elijas se ven solo aquí y se borran al recargar. Todavía no se suben a ningún lado.</p>
         <div class="set-row">
+          <div><b>Tema</b><span class="muted">Cómo se ve la app en este teléfono</span></div>
+          <div class="seg" role="group" aria-label="Tema">
+            ${[["oscuro", "Oscuro"], ["claro", "Claro"]].map(([v, t]) => `<button data-theme-set="${v}" aria-pressed="${theme() === v}">${t}</button>`).join("")}
+          </div>
+        </div>
+        <div class="set-row">
           <div><b>Cargar imágenes</b><span class="muted">Fotos de platillos o de publicaciones, desde la galería o la cámara</span></div>
           <label class="btn primary" for="setPick">${ico("plus")}Elegir</label>
           <input id="setPick" type="file" accept="image/*" multiple hidden>
@@ -195,6 +201,15 @@
         <div class="set-row off"><div><b>Ligas a documentos</b><span class="muted">Próximamente</span></div></div>
         <div class="set-row off"><div><b>Publicar en News</b><span class="muted">Próximamente · solo administradores</span></div></div>
       </div>`;
+  }
+  const THEME_KEY = "capacitacion-tema";
+  const theme = () => { try { return localStorage.getItem(THEME_KEY) || "oscuro"; } catch (e) { return "oscuro"; } };
+  function setTheme(t) {
+    try { localStorage.setItem(THEME_KEY, t); } catch (e) {}
+    document.documentElement.dataset.theme = t === "claro" ? "light" : "dark";
+    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t === "claro" ? "#FFFFFF" : "#19201B";
+    openSettings();
+    $(`[data-theme-set="${t}"]`)?.focus();
   }
   let sheet = null;
   function openSettings() {
@@ -214,6 +229,7 @@
     if (!b) return;
     if (b.id === "gear") return openSettings();
     if (b.id === "setClose") return closeSettings();
+    if (b.dataset.themeSet) return setTheme(b.dataset.themeSet);
     if (b.dataset.reel) return openReels(+b.dataset.reel);
     if (b.dataset.nview) { view = b.dataset.nview; const v = $("#v-news"); if (v) window.renderNews(v, { admin: true }); }
   });
