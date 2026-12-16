@@ -243,6 +243,11 @@ select, input[type="search"], input[type="email"] { width: 100%; min-height: 46p
 .bars .bar { grid-column: 1 / -1; grid-row: 2; }
 .b-name { min-width: 0; color: var(--muted); }
 .b-num { font-variant-numeric: tabular-nums; font-family: var(--f-mono); font-size: 12px; }
+/* Resultados del examen por área */
+.panel > .chart { margin-block: 16px 8px; }
+.areas .b-name { color: var(--ink); }
+.areas li.low .b-name, .areas li.low .b-num { color: var(--bad); font-weight: 600; }
+.m-low { background: var(--bad); }
 
 .foot a { color: var(--accent); }
 .foot { padding-block: 24px calc(32px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 6px; font-size: .85rem; color: var(--muted); }

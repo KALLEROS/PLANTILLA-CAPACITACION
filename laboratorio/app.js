@@ -387,6 +387,32 @@ window.startApp = (M, R) => {
   ];
   let examScope = null;
 
+  /* ── EXPERIMENTO: resultados del examen por área (categoría del menú) ── */
+  // Cada pregunta trae el id de su tarjeta (q.card); la categoría de la tarjeta es el área.
+  const areaOf = id => { const cat = (BY_ID[id] || {}).cat || "Otros"; return cat === "Códigos" ? "Códigos de comanda" : cat; };
+  const AREA_LOW = 0.6; // menos de 60 % de aciertos = área para reforzar
+  function byArea(qs, misses) {
+    const m = new Map(), bad = new Set(misses);
+    qs.forEach(q => {
+      const cat = areaOf(q.card), a = m.get(cat) || { cat, ok: 0, n: 0 };
+      a.n++; if (!bad.has(q)) a.ok++;
+      m.set(cat, a);
+    });
+    return [...m.values()].sort((a, b) => a.ok / a.n - b.ok / b.n || b.n - a.n);
+  }
+  function areaBarsHTML(areas) {
+    return `<ul class="bars areas">${areas.map(a => {
+      const p = a.n ? a.ok / a.n : 0, low = p < AREA_LOW;
+      return `<li${low ? ' class="low"' : ""}><span class="b-name">${esc(a.cat)}</span><span class="bar" role="img" aria-label="${esc(a.cat)}: ${a.ok} de ${a.n} correctas${low ? ", para reforzar" : ""}"><span class="${low ? "m-low" : "m-mast"}" style="width:${Math.max(p ? 4 : 0, p * 100)}%"></span></span><span class="b-num">${a.ok}/${a.n}</span></li>`;
+    }).join("")}</ul>`;
+  }
+  function areaSection(areas, title) {
+    if (areas.length < 2) return "";
+    const low = areas.filter(a => a.ok / a.n < AREA_LOW).map(a => a.cat);
+    return `<section class="chart"><h4>${esc(title)}</h4>${areaBarsHTML(areas)}
+      ${low.length ? `<p class="note">Para reforzar: ${low.map(esc).join(", ")}.</p>` : '<p class="note">Ningún área por debajo del 60 %.</p>'}</section>`;
+  }
+
   function renderExam() {
     const el = $("#v-examen");
     if (exam) return renderQuestion();
@@ -469,7 +495,8 @@ window.startApp = (M, R) => {
     S.newPer = n === "exp" ? 15 : 8;
     // Con experiencia, lo que acertó entra directo a repaso (en 2 días) en lugar de salir como tarjeta nueva.
     if (n === "exp") x.hits.forEach(id => { if (!S.p[id]) S.p[id] = { b: 2, r: 1, l: 0, due: addDays(t, INT[2]), last: t }; });
-    S.ex.push({ d: t, s: x.score, n: x.qs.length, t: x.title });
+    const areas = byArea(x.qs, x.misses);
+    S.ex.push({ d: t, s: x.score, n: x.qs.length, t: x.title, a: areas.map(a => [a.cat, a.ok, a.n]) });
     S.ex = S.ex.slice(-30);
     save();
     if (R) R.saveExam(x.score, x.qs.length, x.title);
@@ -479,6 +506,7 @@ window.startApp = (M, R) => {
         <p class="eyebrow">Diagnóstico · ${x.score} de ${x.qs.length}</p>
         <h2 class="h-display">${esc(LEVEL[n].t)}</h2>
         <p class="lead">${esc(LEVEL[n].d)}</p>
+        ${areaSection(areas, "Tus resultados por área")}
         ${x.misses.length ? `<h3>Para que lo vayas viendo</h3><ul class="misses">${x.misses.map(m => `<li><p class="mq">${esc(m.q)}${m.sub ? ` <span class="muted">(${esc(m.sub)})</span>` : ""}</p><p class="ma">${esc(m.ans)}</p></li>`).join("")}</ul>` : ""}
         <p class="note">Puedes repetir el diagnóstico cuando quieras desde Plan.</p>
         <button class="btn primary big" data-go="hoy">Empezar mi primera sesión</button>
@@ -489,7 +517,8 @@ window.startApp = (M, R) => {
     const el = $("#v-examen"), x = exam;
     if (x.i >= x.qs.length && x.diag) return finishDiag(x);
     if (x.i >= x.qs.length) {
-      S.ex.push({ d: today(), s: x.score, n: x.qs.length, t: x.title });
+      const areas = byArea(x.qs, x.misses);
+      S.ex.push({ d: today(), s: x.score, n: x.qs.length, t: x.title, a: areas.map(a => [a.cat, a.ok, a.n]) });
       S.ex = S.ex.slice(-30);
       save();
       if (R) R.saveExam(x.score, x.qs.length, x.title);
@@ -499,6 +528,7 @@ window.startApp = (M, R) => {
           <p class="eyebrow">Resultado</p>
           <h2 class="h-display">${x.score} de ${x.qs.length}</h2>
           <p class="lead">${x.score === x.qs.length ? "Perfecto. Esa parte del menú ya la traes." : x.score >= x.qs.length * 0.8 ? "Muy bien. Revisa las que fallaste abajo." : "Hay que reforzar. Las que fallaste ya están en tu repaso de hoy."}</p>
+          ${areaSection(areas, "Tus resultados por área")}
           ${x.misses.length ? `<ul class="misses">${x.misses.map(m => `<li><p class="mq">${esc(m.q)}${m.sub ? ` <span class="muted">(${esc(m.sub)})</span>` : ""}</p><p class="ma">${esc(m.ans)}</p></li>`).join("")}</ul>` : ""}
           <div class="row"><button class="btn primary" id="examagain">Otra ronda</button><button class="btn" data-go="hoy">Ir a mi sesión de hoy</button></div>
         </section>`;
@@ -769,7 +799,17 @@ window.startApp = (M, R) => {
     const last = parseInt(r.ultimo_examen, 10) || 0;
     const exams = Array.from({ length: r.num_examenes }, (_, i) => i === r.num_examenes - 1 ? last : Math.max(2, Math.min(10, Math.round(last - (r.num_examenes - 1 - i) * (0.6 + rnd())))));
     const diag = r.num_examenes ? Math.max(1, Math.min(10, (exams[0] || last) - 1 - Math.round(rnd() * 2))) : null;
-    return { days, exams, diag };
+    // Aciertos por área sumando todos sus exámenes, con las categorías reales del menú (las que más platillos tienen).
+    const avg = exams.length ? exams.reduce((a, b) => a + b, 0) / exams.length / 10 : 0;
+    const count = {};
+    M.items.forEach(it => { count[it.cat] = (count[it.cat] || 0) + 1; });
+    const cats = Object.keys(count).sort((a, b) => count[b] - count[a]).slice(0, 7);
+    const areas = exams.length ? cats.map(cat => {
+      const n = Math.max(2, Math.round(exams.length * (1 + rnd() * 2)));
+      const p = Math.max(0.1, Math.min(1, avg + (rnd() - 0.5) * 0.6));
+      return { cat, ok: Math.round(p * n), n };
+    }).sort((a, b) => a.ok / a.n - b.ok / b.n || b.n - a.n) : [];
+    return { days, exams, diag, areas };
   }
   async function openUsage(id) {
     const r = (team || []).find(x => String(x.miembro_id) === String(id));
@@ -783,6 +823,7 @@ window.startApp = (M, R) => {
     const lvl = u && u.diag != null ? (u.diag >= DIAG_PASS ? "exp" : "nuevo") : null;
     const days = u ? u.days : [], mins = days.map(d => d.m), labs = days.map(d => fmt(d.d));
     const exams = u ? u.exams : [];
+    const areas = u && Array.isArray(u.areas) ? u.areas : [];
     const avg = days.filter(d => d.m).length ? Math.round(mins.reduce((a, b) => a + b, 0) / days.filter(d => d.m).length) : 0;
     const box = document.createElement("div");
     box.className = "sheet-backdrop";
@@ -809,8 +850,10 @@ window.startApp = (M, R) => {
           <div class="row-sp"><h4>Exámenes</h4><span class="muted">calificación sobre 10</span></div>
           ${exams.length ? barsSVG(exams, exams.map((_, i) => `Examen ${i + 1}`), { max: 10, unit: "de 10", aria: `Calificaciones de ${exams.length} exámenes: ${exams.join(", ")}`, hi: exams.length - 1 }) : '<p class="note">Todavía no hace exámenes.</p>'}
         </section>
+        ${areas.length ? areaSection(areas, "Resultados por área") : ""}
         <details class="tbl"><summary>Ver como tabla</summary>
           <table class="team"><thead><tr><th>Día</th><th>Minutos</th></tr></thead><tbody>${days.map(d => `<tr><td>${fmt(d.d)}</td><td>${d.m}</td></tr>`).join("")}</tbody></table>
+          ${areas.length ? `<table class="team"><thead><tr><th>Área</th><th>Correctas</th><th>Preguntas</th><th>%</th></tr></thead><tbody>${areas.map(a => `<tr><td>${esc(a.cat)}</td><td>${a.ok}</td><td>${a.n}</td><td>${Math.round(100 * a.ok / a.n)} %</td></tr>`).join("")}</tbody></table>` : ""}
         </details>` : '<p class="note">El detalle por día, el historial de exámenes y el diagnóstico necesitan un cambio en la base de datos (pendiente). Por ahora solo se ven los totales.</p>'}
       </div>`;
     const close = () => { box.remove(); document.removeEventListener("keydown", onKey); };
